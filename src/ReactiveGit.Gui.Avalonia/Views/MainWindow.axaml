@@ -1,0 +1,146 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ReactiveGit.Gui.Core.ViewModels"
+        xmlns:m="using:ReactiveGit.Gui.Core.Models"
+        xmlns:git="using:ReactiveGit.Library.Core.Model"
+        x:Class="ReactiveGit.Gui.Avalonia.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="ReactiveGit"
+        Icon="/Assets/ReactiveGit.png"
+        Width="1280"
+        Height="800">
+  <Window.Styles>
+    <!-- Builds the reset and checkout menus from GitObjectPanelViewModel.Actions. -->
+    <Style Selector="ContextMenu.actions MenuItem" x:DataType="vm:GitObjectAction">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+      <Setter Property="ItemsSource" Value="{Binding Children}" />
+    </Style>
+    <Style Selector="TextBlock.current">
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem Header="_Open repository..." Command="{Binding OpenRepositoryCommand}" InputGesture="Ctrl+O" />
+        <MenuItem Header="_Create repository..." Command="{Binding CreateRepositoryCommand}" />
+        <MenuItem Header="C_lose repository" Command="{Binding CloseRepositoryCommand}" InputGesture="Ctrl+W" />
+        <Separator />
+        <MenuItem x:Name="ExitMenuItem" Header="E_xit" />
+      </MenuItem>
+      <MenuItem Header="_Repository">
+        <MenuItem Header="_Refresh" Command="{Binding RefreshAllCommand}" InputGesture="F5" />
+      </MenuItem>
+    </Menu>
+
+    <Grid ColumnDefinitions="300,4,*">
+      <TabControl Grid.Column="0">
+        <TabItem Header="Branches">
+          <DockPanel DataContext="{Binding Branches}" x:DataType="vm:BranchesViewModel">
+            <Button DockPanel.Dock="Bottom" Margin="4" HorizontalAlignment="Stretch" Content="Check out" Command="{Binding CheckoutCommand}" />
+            <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}">
+              <TreeView.DataTemplates>
+                <TreeDataTemplate DataType="m:BranchFolder" ItemsSource="{Binding Children}">
+                  <TextBlock Text="{Binding Name}" />
+                </TreeDataTemplate>
+                <DataTemplate DataType="m:BranchLeaf">
+                  <TextBlock Text="{Binding Name}" Classes.current="{Binding Branch.IsCheckedOut}" />
+                </DataTemplate>
+              </TreeView.DataTemplates>
+            </TreeView>
+          </DockPanel>
+        </TabItem>
+
+        <TabItem Header="Tags">
+          <ListBox DataContext="{Binding Tags}" x:DataType="vm:TagsViewModel" ItemsSource="{Binding Tags}" SelectedItem="{Binding SelectedObject}">
+            <ListBox.ContextMenu>
+              <ContextMenu Classes="actions" ItemsSource="{Binding Actions}" />
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="git:GitTag">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Classes="secondary" Text="{Binding ShaShort}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </TabItem>
+
+        <TabItem Header="Reflog">
+          <ListBox DataContext="{Binding RefLog}" x:DataType="vm:RefLogViewModel" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedObject}">
+            <ListBox.ContextMenu>
+              <ContextMenu Classes="actions" ItemsSource="{Binding Actions}" />
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="git:GitRefLog">
+                <StackPanel>
+                  <TextBlock Text="{Binding MessageShort}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="secondary">
+                    <Run Text="{Binding ShaShort}" />
+                    <Run Text="{Binding Action}" />
+                  </TextBlock>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </TabItem>
+      </TabControl>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <Grid Grid.Column="2" RowDefinitions="*,4,180">
+        <TabControl Grid.Row="0" ItemsSource="{Binding Repositories}" SelectedItem="{Binding SelectedRepository}">
+          <TabControl.ItemTemplate>
+            <DataTemplate DataType="vm:RepositoryDocumentViewModel">
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </TabControl.ItemTemplate>
+          <TabControl.ContentTemplate>
+            <DataTemplate DataType="vm:RepositoryDocumentViewModel">
+              <Grid DataContext="{Binding History}" x:DataType="vm:CommitHistoryViewModel" ColumnDefinitions="*,4,360" RowDefinitions="Auto,*">
+                <TextBlock Grid.ColumnSpan="3" Margin="8,4" FontWeight="SemiBold" Text="{Binding Branch.FriendlyName, FallbackValue=''}" />
+                <ListBox Grid.Row="1" ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedObject}">
+                  <ListBox.ContextMenu>
+                    <ContextMenu Classes="actions" ItemsSource="{Binding Actions}" />
+                  </ListBox.ContextMenu>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate DataType="git:GitCommit">
+                      <StackPanel>
+                        <TextBlock Text="{Binding MessageShort}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="secondary">
+                          <Run Text="{Binding ShaShort}" />
+                          <Run Text="{Binding Author.Name}" />
+                          <Run Text="{Binding DateTime, StringFormat='{}{0:g}'}" />
+                        </TextBlock>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <GridSplitter Grid.Row="1" Grid.Column="1" ResizeDirection="Columns" />
+                <TextBox Grid.Row="1" Grid.Column="2" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding SelectedMessage}" />
+              </Grid>
+            </DataTemplate>
+          </TabControl.ContentTemplate>
+        </TabControl>
+
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+        <DockPanel Grid.Row="2" DataContext="{Binding Output}" x:DataType="vm:OutputViewModel">
+          <DockPanel DockPanel.Dock="Top" Margin="8,2">
+            <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearCommand}" />
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="Output" />
+          </DockPanel>
+          <TextBox x:Name="OutputText" IsReadOnly="True" AcceptsReturn="True" FontFamily="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" Text="{Binding Text}" />
+        </DockPanel>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

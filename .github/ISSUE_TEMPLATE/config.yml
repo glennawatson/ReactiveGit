@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contribute guide
+    url: https://github.com/glennawatson/ReactiveGit/blob/main/CONTRIBUTING.md
+    about: Read this before opening an issue or a pull request.
+  - name: Documentation
+    url: https://github.com/glennawatson/ReactiveGit#readme
+    about: Usage guides and examples for ReactiveGit.
+  - name: Questions and discussions
+    url: https://github.com/glennawatson/ReactiveGit/discussions
+    about: Ask how to do something, or float an idea before writing a proposal.
+  - name: Security vulnerability
+    url: https://github.com/glennawatson/ReactiveGit/security/advisories/new
+    about: Report a security issue privately.

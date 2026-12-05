@@ -1,0 +1,28 @@
+{
+    "codeCoverage": {
+        "Configuration": {
+            "Format": "cobertura",
+            "SkipAutoProperties": true,
+            "CodeCoverage": {
+                "ModulePaths": {
+                    "Exclude": [
+                        ".*SamplePdb\\.dll$"
+                    ]
+                },
+                "Sources": {
+                    "Exclude": [
+                        ".*\\.g\\.cs$"
+                    ]
+                },
+                "Attributes": {
+                    "Exclude": [
+                        "^System\\.Diagnostics\\.DebuggerHiddenAttribute$",
+                        "^System\\.Diagnostics\\.DebuggerNonUserCodeAttribute$",
+                        "^System\\.CodeDom\\.Compiler\\.GeneratedCodeAttribute$",
+                        "^System\\.Diagnostics\\.CodeAnalysis\\.ExcludeFromCodeCoverageAttribute$"
+                    ]
+                }
+            }
+        }
+    }
+}
