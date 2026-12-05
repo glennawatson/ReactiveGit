@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>net.glennwatson.ReactiveGit</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>ReactiveGit</name>
+  <summary>Browse and manage Git repositories</summary>
+  <description>
+    <p>
+      ReactiveGit is a desktop Git client built with Avalonia and ReactiveUI. It shows each repository in a tab,
+      with its history, branches, tags and reflog side by side, and uses the Git installed on your computer.
+    </p>
+    <ul>
+      <li>Commit history with the full message of the selected commit</li>
+      <li>Branches grouped into folders, with checkout</li>
+      <li>Reset or check out any commit, tag or reflog entry</li>
+      <li>An output panel that shows every Git command and its result</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">net.glennwatson.ReactiveGit.desktop</launchable>
+  <url type="homepage">https://github.com/glennawatson/ReactiveGit</url>
+  <url type="bugtracker">https://github.com/glennawatson/ReactiveGit/issues</url>
+  <developer id="net.glennwatson">
+    <name>Glenn Watson</name>
+  </developer>
+  <provides>
+    <binary>reactivegit</binary>
+  </provides>
+  <requires>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </requires>
+  <categories>
+    <category>Development</category>
+    <category>RevisionControl</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="2.0.0" date="2026-12-05" />
+  </releases>
+</component>

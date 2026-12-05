@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=ReactiveGit
+GenericName=Git Client
+Comment=Browse and manage Git repositories
+Exec=reactivegit %F
+TryExec=reactivegit
+Icon=net.glennwatson.ReactiveGit
+Terminal=false
+StartupNotify=true
+StartupWMClass=ReactiveGit
+Categories=Development;RevisionControl;
+MimeType=inode/directory;
+Keywords=git;version control;repository;commit;branch;
