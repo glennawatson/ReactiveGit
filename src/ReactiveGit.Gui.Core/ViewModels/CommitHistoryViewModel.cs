@@ -4,11 +4,13 @@
 
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using ReactiveGit.Gui.Core.Models;
 using ReactiveGit.Library.Core.Model;
 using ReactiveUI;
 using ReactiveUI.Binding;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 
 namespace ReactiveGit.Gui.Core.ViewModels;
@@ -26,10 +28,16 @@ public sealed partial class CommitHistoryViewModel : GitObjectPanelViewModel
     public CommitHistoryViewModel(OutputViewModel output, DialogInteractions dialogs)
         : base(output, dialogs)
     {
+        ArgumentNullException.ThrowIfNull(output);
         SelectedMessage = string.Empty;
-        LoadMessageCommand = ReactiveCommand.CreateFromTask<GitCommit?>(LoadMessageAsync);
-        output.Watch(LoadMessageCommand.ThrownExceptions);
-        _ = this.WhenAnyValue(static x => x.SelectedObject, static target => target as GitCommit).InvokeCommand(LoadMessageCommand);
+
+        // SwitchTo drops the message load for a commit the user has already moved past, so a slow read can never
+        // overwrite the message of the commit selected after it.
+        _ = this.WhenAnyValue(static x => x.SelectedObject, static target => target as GitCommit)
+            .Map(commit => commit is null ? Signal.Emit(string.Empty) : ReadMessage(commit, output))
+            .SwitchTo()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(new ActionObserver<string>(message => SelectedMessage = message));
     }
 
     /// <inheritdoc/>
@@ -45,9 +53,6 @@ public sealed partial class CommitHistoryViewModel : GitObjectPanelViewModel
     /// <summary>Gets or sets the full message of the selected commit.</summary>
     [Reactive]
     public partial string SelectedMessage { get; set; }
-
-    /// <summary>Gets the command that loads the full message of a commit into <see cref="SelectedMessage"/>.</summary>
-    public ReactiveCommand<GitCommit?, RxVoid> LoadMessageCommand { get; }
 
     /// <inheritdoc/>
     protected override async Task<Action> LoadAsync(RepositoryDetails repository, CancellationToken cancellationToken)
@@ -72,12 +77,17 @@ public sealed partial class CommitHistoryViewModel : GitObjectPanelViewModel
         Commits.Clear();
     }
 
-    /// <summary>Loads the full message of a commit.</summary>
-    /// <param name="commit">The commit, or <see langword="null"/> to clear the message.</param>
-    /// <param name="cancellationToken">Stops the load.</param>
-    /// <returns>A task that completes when the message is shown.</returns>
-    private async Task LoadMessageAsync(GitCommit? commit, CancellationToken cancellationToken) =>
-        SelectedMessage = commit is null
-            ? string.Empty
-            : await ObservableTasks.FirstOrDefaultAsync(commit.MessageLong, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+    /// <summary>Reads the full message of a commit, reporting a failure to the output panel instead of ending the selection pipeline.</summary>
+    /// <param name="commit">The commit.</param>
+    /// <param name="output">The output panel that receives errors.</param>
+    /// <returns>A sequence that emits the message, or an empty message when git fails.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<string> ReadMessage(GitCommit commit, OutputViewModel output) =>
+        commit.MessageLong
+            .Take(1)
+            .Recover(error =>
+            {
+                output.AppendError(error);
+                return Signal.Emit(string.Empty);
+            });
 }
