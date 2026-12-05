@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Text;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
 
 namespace ReactiveGit.Gui.Core.ViewModels;
@@ -52,7 +53,7 @@ public sealed partial class OutputViewModel : ReactiveObject
     public void Watch(IObservable<Exception> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
-        _ = errors.Subscribe(new ActionObserver<Exception>(AppendError));
+        _ = errors.Subscribe(AppendError);
     }
 
     /// <summary>Clears the panel.</summary>

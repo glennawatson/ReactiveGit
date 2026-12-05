@@ -1,9 +1,116 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ReactiveGit.Gui.Core.ViewModels"
              x:Class="ReactiveGit.Gui.Avalonia.App"
              Name="ReactiveGit"
              RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <!-- The palette of the ReactiveGit logo: violet accent, teal and amber highlights. -->
+      <Color x:Key="SystemAccentColor">#7C5CFF</Color>
+      <Color x:Key="SystemAccentColorDark1">#6A4AF0</Color>
+      <Color x:Key="SystemAccentColorDark2">#5838D8</Color>
+      <Color x:Key="SystemAccentColorLight1">#9A82FF</Color>
+      <Color x:Key="SystemAccentColorLight2">#B6A6FF</Color>
+      <FontFamily x:Key="MonoFont">Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace</FontFamily>
+      <!-- Fluent's tab headers are sized for page navigation; a dense tool wants them closer to body text. -->
+      <x:Double x:Key="TabItemHeaderFontSize">14</x:Double>
+      <x:Double x:Key="TabItemMinHeight">34</x:Double>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="ChromeBrush" Color="#F5F4FA" />
+          <SolidColorBrush x:Key="BannerBrush" Color="#FFF4D6" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ChromeBrush" Color="#1B1A22" />
+          <SolidColorBrush x:Key="BannerBrush" Color="#3A2F12" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+
+    <!-- Builds context menus from GitObjectPanelViewModel.Actions. -->
+    <Style Selector="ContextMenu.actions MenuItem" x:DataType="vm:GitObjectAction">
+      <Setter Property="Header" Value="{Binding Title}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+      <Setter Property="CommandParameter" Value="{Binding Parameter}" />
+      <Setter Property="ItemsSource" Value="{Binding Children}" />
+    </Style>
+
+    <Style Selector="Border.toolbar">
+      <Setter Property="Background" Value="{DynamicResource ChromeBrush}" />
+      <Setter Property="Padding" Value="6,4" />
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="12,5" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Padding" Value="10,3" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Button.close">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Rectangle.divider">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Margin" Value="6,4" />
+      <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    </Style>
+    <Style Selector="Border.banner">
+      <Setter Property="Background" Value="{DynamicResource BannerBrush}" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="Border.label">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.label TextBlock">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="DockPanel.section">
+      <Setter Property="Margin" Value="8,6" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.current">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemAccentColor}" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    </Style>
+    <Style Selector="TextBox.mono">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    </Style>
+    <Style Selector="TextBlock.state">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    </Style>
+    <Style Selector="ListBox.files ListBoxItem, ListBox.blame ListBoxItem">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="ListBox.history ListBoxItem">
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
   </Application.Styles>
 </Application>

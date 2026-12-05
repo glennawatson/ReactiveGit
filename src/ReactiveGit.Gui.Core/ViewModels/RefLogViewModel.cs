@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using ReactiveGit.Gui.Core.Models;
 using ReactiveGit.Library.Core.Model;
+using ReactiveUI.Primitives;
 
 namespace ReactiveGit.Gui.Core.ViewModels;
 
@@ -25,8 +26,8 @@ public sealed class RefLogViewModel(OutputViewModel output, DialogInteractions d
     protected override async Task<Action> LoadAsync(RepositoryDetails repository, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        var branch = await ObservableTasks.FirstOrDefaultAsync(repository.Branches.CurrentBranch, cancellationToken).ConfigureAwait(true);
-        var entries = branch is null ? [] : await ObservableTasks.ToListAsync(repository.RefLog.GetRefLog(branch), cancellationToken).ConfigureAwait(true);
+        var branch = await repository.Branches.CurrentBranch.FirstOrDefaultAsync(cancellationToken).ConfigureAwait(true);
+        var entries = branch is null ? [] : await repository.RefLog.GetRefLog(branch).CollectList().LastAsync(cancellationToken).ConfigureAwait(true);
         return () => Replace(Entries, entries);
     }
 

@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ReactiveGit.Gui.Core.ViewModels"
+             xmlns:git="using:ReactiveGit.Library.Core.Model"
+             xmlns:c="using:ReactiveGit.Gui.Avalonia.Controls"
+             x:Class="ReactiveGit.Gui.Avalonia.Views.FileInspectorView"
+             x:DataType="vm:FileInspectorViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="heading" Margin="8,6" Text="{Binding Path}" />
+    <TabControl>
+      <TabItem Header="History">
+        <Grid ColumnDefinitions="360,4,*">
+          <ListBox ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedCommit}">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="git:GitCommit">
+                <StackPanel>
+                  <TextBlock Text="{Binding MessageShort}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="secondary">
+                    <Run Text="{Binding ShaShort}" />
+                    <Run Text="{Binding Author.Name}" />
+                    <Run Text="{Binding DateTime, StringFormat='{}{0:g}'}" />
+                  </TextBlock>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+          <c:DiffViewer Grid.Column="2" Diff="{Binding SelectedDiff}" />
+        </Grid>
+      </TabItem>
+      <TabItem Header="Blame">
+        <!-- One virtualised row per line: who last changed it, when, and in which commit. -->
+        <ListBox Classes="blame" ItemsSource="{Binding BlameLines}">
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="git:GitBlameLine">
+              <Grid ColumnDefinitions="70,140,90,50,*" ToolTip.Tip="{Binding Summary}">
+                <TextBlock Grid.Column="0" Classes="secondary mono" Text="{Binding ShaShort}" />
+                <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Author}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding DateTime, StringFormat='{}{0:d}'}" />
+                <TextBlock Grid.Column="3" Classes="secondary mono" HorizontalAlignment="Right" Margin="0,0,8,0" Text="{Binding LineNumber}" />
+                <TextBlock Grid.Column="4" Classes="mono" Text="{Binding Content}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

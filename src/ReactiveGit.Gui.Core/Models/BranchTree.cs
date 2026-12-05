@@ -60,6 +60,47 @@ public static class BranchTree
         return true;
     }
 
+    /// <summary>Finds the leaf of a branch by its full name.</summary>
+    /// <param name="roots">The top level of the tree.</param>
+    /// <param name="friendlyName">The branch name, such as <c>feature/login</c>.</param>
+    /// <returns>The leaf, or <see langword="null"/> when the tree has no such branch.</returns>
+    public static BranchLeaf? FindLeaf(ObservableCollection<BranchNode> roots, string? friendlyName)
+    {
+        ArgumentNullException.ThrowIfNull(roots);
+
+        var parts = friendlyName?.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        var level = roots;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var index = Find(level, parts[i]);
+            if (index < 0)
+            {
+                return null;
+            }
+
+            switch (level[index])
+            {
+                case BranchLeaf leaf when i == parts.Length - 1:
+                {
+                    return leaf;
+                }
+
+                case BranchFolder folder:
+                {
+                    level = folder.Children;
+                    break;
+                }
+
+                default:
+                {
+                    return null;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Finds a node by name in a sorted level.</summary>
     /// <param name="level">The level.</param>
     /// <param name="name">The name.</param>

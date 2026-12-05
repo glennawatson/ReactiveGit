@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ReactiveGit.Gui.Core.ViewModels"
+             xmlns:git="using:ReactiveGit.Library.Core.Model"
+             xmlns:graph="using:ReactiveGit.Gui.Core.Models.Graph"
+             xmlns:c="using:ReactiveGit.Gui.Avalonia.Controls"
+             xmlns:conv="using:ReactiveGit.Gui.Avalonia.Converters"
+             x:Class="ReactiveGit.Gui.Avalonia.Views.HistoryView"
+             x:DataType="vm:CommitHistoryViewModel">
+  <Grid RowDefinitions="Auto,*,4,*">
+    <DockPanel Grid.Row="0" Classes="section">
+      <ToggleSwitch DockPanel.Dock="Right" OnContent="All branches" OffContent="Current branch" IsChecked="{Binding ShowAllBranches}" />
+      <TextBlock Classes="heading" Text="{Binding Branch.FriendlyName, FallbackValue='Detached HEAD'}" />
+    </DockPanel>
+
+    <!-- The default ListBox panel virtualises, so a long history only builds the rows on screen. -->
+    <ListBox Grid.Row="1" Classes="history" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+      <ListBox.ContextMenu>
+        <ContextMenu Classes="actions" ItemsSource="{Binding Actions}" />
+      </ListBox.ContextMenu>
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="graph:CommitRow">
+          <Grid ColumnDefinitions="Auto,*,170,140,80" Height="26">
+            <c:CommitGraphGlyph Grid.Column="0" Row="{Binding Graph}" Margin="0,0,6,0" VerticalAlignment="Stretch" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" ClipToBounds="True">
+              <ItemsControl ItemsSource="{Binding Labels}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="graph:RefLabel">
+                    <Border Classes="label" Background="{Binding Kind, Converter={x:Static conv:GitDisplayConverters.LabelBrush}}">
+                      <TextBlock Text="{Binding Text}" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock VerticalAlignment="Center" Text="{Binding Commit.MessageShort}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <TextBlock Grid.Column="2" Classes="secondary" VerticalAlignment="Center" Text="{Binding Commit.Author.Name}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="3" Classes="secondary" VerticalAlignment="Center" Text="{Binding Commit.DateTime, StringFormat='{}{0:g}'}" />
+            <TextBlock Grid.Column="4" Classes="secondary mono" VerticalAlignment="Center" Text="{Binding Commit.ShaShort}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
+
+    <Grid Grid.Row="3" ColumnDefinitions="300,4,*">
+      <Grid RowDefinitions="Auto,*">
+        <SelectableTextBlock Grid.Row="0" Margin="8" TextWrapping="Wrap" MaxHeight="160" Text="{Binding SelectedMessage}" />
+        <ListBox Grid.Row="1" Classes="files" ItemsSource="{Binding ChangedFiles}" SelectedItem="{Binding SelectedFile}">
+          <ListBox.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="History and blame" Command="{Binding ShowFileHistoryCommand}" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="git:GitChangedFile">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Classes="state"
+                           Text="{Binding State, Converter={x:Static conv:GitDisplayConverters.StateLetter}}"
+                           Foreground="{Binding State, Converter={x:Static conv:GitDisplayConverters.StateBrush}}" />
+                <TextBlock Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <c:DiffViewer Grid.Column="2" Diff="{Binding SelectedDiff}" />
+    </Grid>
+  </Grid>
+</UserControl>

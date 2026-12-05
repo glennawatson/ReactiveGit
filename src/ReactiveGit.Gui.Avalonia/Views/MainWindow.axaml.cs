@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         _ = dialogs.SelectFolder.RegisterHandler(SelectFolderAsync);
         _ = dialogs.Confirm.RegisterHandler(ConfirmAsync);
+        _ = dialogs.Prompt.RegisterHandler(PromptAsync);
         ExitMenuItem.Click += (_, _) => Close();
 
         // Keep the newest output in view.
@@ -55,4 +56,10 @@ public sealed partial class MainWindow : Window
     /// <returns>A task that completes when the dialog closes.</returns>
     private async Task ConfirmAsync(IInteractionContext<string, bool> context) =>
         context.SetOutput(await new ConfirmWindow(context.Input).ShowDialog<bool>(this).ConfigureAwait(true));
+
+    /// <summary>Shows a prompt for a line of text and returns the answer.</summary>
+    /// <param name="context">The interaction context.</param>
+    /// <returns>A task that completes when the dialog closes.</returns>
+    private async Task PromptAsync(IInteractionContext<PromptRequest, string?> context) =>
+        context.SetOutput(await new PromptWindow(context.Input).ShowDialog<string?>(this).ConfigureAwait(true));
 }
