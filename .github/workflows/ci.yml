@@ -1,0 +1,91 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    name: Build and test
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: write
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@4163d14e04b89a20a15654f746828779d06cd000 # main
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      SNYK_ORG_ID: ${{ secrets.SNYK_ORG_ID }}
+    with:
+      srcFolder: 'src'
+      solutionFile: ReactiveGit.slnx
+      testTimeout: '20m'
+      uploadCodecov: false
+      dotnetVersions: |
+        11.x
+        10.x
+  macos-changes:
+    name: Check for macOS changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      required: ${{ steps.changes.outputs.macos }}
+    steps:
+      - name: Check for changes affecting macOS
+        id: changes
+        uses: glennawatson/actions-common/.github/actions/detect-changes@4163d14e04b89a20a15654f746828779d06cd000 # main
+        with:
+          detect-macos: 'true'
+  # The shared build covers x64 Linux, Windows and macOS. These runners cover the other architectures.
+  build-arm:
+    name: Build and test
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, windows-11-arm]
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@4163d14e04b89a20a15654f746828779d06cd000 # main
+    with:
+      runner: ${{ matrix.runner }}
+      srcFolder: 'src'
+      solutionFile: ReactiveGit.slnx
+      testTimeout: '20m'
+      dotnetVersions: |
+        11.x
+        10.x
+  build-macos-intel:
+    name: Build and test
+    needs: macos-changes
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel]
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@4163d14e04b89a20a15654f746828779d06cd000 # main
+    with:
+      runner: ${{ matrix.runner }}
+      # If change detection fails, require the full macOS checks.
+      enabled: ${{ needs.macos-changes.outputs.required != 'false' }}
+      srcFolder: 'src'
+      solutionFile: ReactiveGit.slnx
+      testTimeout: '20m'
+      dotnetVersions: |
+        11.x
+        10.x
+  # The branch ruleset requires only this check. It waits for every other job and fails when any of them
+  # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
+  ci-result:
+    name: ci-result
+    if: always()
+    needs: [build, macos-changes, build-arm, build-macos-intel]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

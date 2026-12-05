@@ -1,0 +1,120 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices",
+    "helpers:pinGitHubActionDigests",
+    ":separateMajorReleases",
+    ":combinePatchMinorReleases",
+    "group:dotnetMonorepo",
+    "group:nugetMonorepo",
+    "security:openssf-scorecard"
+  ],
+  "mode": "full",
+  "timezone": "Australia/Melbourne",
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 10,
+  "labels": ["dependencies"],
+  "recreateWhen": "auto",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "build",
+  "semanticCommitScope": "deps",
+  "commitMessageAction": "bump",
+  "automerge": true,
+  "automergeType": "pr",
+  "platformAutomerge": false,
+  "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "description": "Packages a file-based app pins inline with #:package Name@Version. Versionless #:package lines take their version from Directory.Packages.props, which the nuget manager already reads.",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.cs$/"],
+      "matchStrings": ["(?m)^#:package\\s+(?<depName>[^@\\s]+)@(?<currentValue>\\S+)"],
+      "datasourceTemplate": "nuget"
+    },
+    {
+      "description": "MSBuild SDKs a file-based app pins inline with #:sdk Name@Version.",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.cs$/"],
+      "matchStrings": ["(?m)^#:sdk\\s+(?<depName>[^@\\s]+)@(?<currentValue>\\S+)"],
+      "datasourceTemplate": "nuget",
+      "depTypeTemplate": "msbuild-sdk"
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"],
+    "labels": ["dependencies", "security"]
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["StyleSharp.Analyzers", "PerformanceSharp.Analyzers", "SecuritySharp.Analyzers"],
+      "groupName": "build analyzers",
+      "labels": ["dependencies", "build-gate"]
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["/^TUnit(\\.|$)/", "/^Microsoft\\.Testing\\./"],
+      "groupName": "test runner"
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["MinVer"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchDepTypes": ["dotnet-sdk", "msbuild-sdk"],
+      "dependencyDashboardApproval": true,
+      "ignoreUnstable": false
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["pin", "pinDigest"],
+      "group": { "commitMessageTopic": "GitHub Actions digests" }
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["glennawatson/actions-common"],
+      "groupName": "shared actions"
+    },
+    {
+      "description": "Keep .NET 10 package entries on 10.x.",
+      "matchDatasources": ["nuget"],
+      "matchPackageNames": [
+        "/^Microsoft\\.Extensions\\./",
+        "/^Microsoft\\.AspNetCore\\./",
+        "/^Microsoft\\.NETCore\\./",
+        "/^Microsoft\\.SourceLink\\./",
+        "Microsoft.Build.Tasks.Git",
+        "/^System\\./"
+      ],
+      "matchCurrentValue": "/^10\\./",
+      "allowedVersions": "/^10\\./",
+      "ignoreUnstable": true,
+      "groupName": ".NET 10 packages",
+      "groupSlug": "dotnet-10"
+    },
+    {
+      "description": "Keep .NET 11 package entries on 11.x.",
+      "matchDatasources": ["nuget"],
+      "matchPackageNames": [
+        "/^Microsoft\\.Extensions\\./",
+        "/^Microsoft\\.AspNetCore\\./",
+        "/^Microsoft\\.NETCore\\./",
+        "/^Microsoft\\.SourceLink\\./",
+        "Microsoft.Build.Tasks.Git",
+        "/^System\\./"
+      ],
+      "matchCurrentValue": "/^11\\./",
+      "allowedVersions": "/^11\\./",
+      "ignoreUnstable": false,
+      "groupName": ".NET 11 packages",
+      "groupSlug": "dotnet-11"
+    }
+  ]
+}

@@ -1,0 +1,575 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Release level for the new tag.'
+        required: true
+        type: choice
+        options:
+        - major
+        - minor
+        - patch
+      preRelease:
+        description: 'Pre-release channel (e.g. beta, rc). Empty = stable release.'
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  version:
+    name: Resolve release version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+      prerelease: ${{ steps.bump.outputs.prerelease }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Setup .NET Environment
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        src-folder: 'src'
+        stamp-version: 'false'
+        dotnet-versions: 11.0.x
+    - name: Compute version and tag
+      id: bump
+      uses: glennawatson/actions-common/.github/actions/compute-version-and-tag@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        bump: ${{ inputs.bump }}
+        tag-prefix: ''
+        pre-release-id: ${{ inputs.preRelease }}
+        push-tag: 'false'
+  publish-windows:
+    name: Publish ${{ matrix.rid }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - rid: win-x64
+          runner: windows-latest
+        - rid: win-arm64
+          runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Setup .NET Environment
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        src-folder: 'src'
+        stamp-version: 'false'
+        dotnet-versions: 11.0.x
+    - name: Publish Native AOT
+      run: dotnet run --file src/tools/Publish.cs -- "${{ matrix.rid }}" "-p:Version=${{ needs.version.outputs.version }}" "-p:MinVerVersionOverride=${{ needs.version.outputs.version }}"
+    - name: Upload the published app
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: app-${{ matrix.rid }}
+        path: artifacts/${{ matrix.rid }}
+        if-no-files-found: error
+  package-linux:
+    name: Package ${{ matrix.rid }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - rid: linux-x64
+          runner: ubuntu-latest
+          deb-architecture: amd64
+          rpm-architecture: x86_64
+        - rid: linux-arm64
+          runner: ubuntu-24.04-arm
+          deb-architecture: arm64
+          rpm-architecture: aarch64
+    runs-on: ${{ matrix.runner }}
+    env:
+      RID: ${{ matrix.rid }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Setup .NET Environment
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        src-folder: 'src'
+        stamp-version: 'false'
+        dotnet-versions: 11.0.x
+    - name: Publish Native AOT
+      run: dotnet run --file src/tools/Publish.cs -- "${{ matrix.rid }}" "-p:Version=${{ needs.version.outputs.version }}" "-p:MinVerVersionOverride=${{ needs.version.outputs.version }}"
+    - name: Stage the installed tree
+      run: |
+        mkdir -p artifacts/stage/usr/lib artifacts/stage/usr/bin artifacts/stage/usr/share/licenses/reactivegit
+        cp -R "artifacts/$RID" artifacts/stage/usr/lib/reactivegit
+        ln -s /usr/lib/reactivegit/ReactiveGit artifacts/stage/usr/bin/reactivegit
+        cp LICENSE artifacts/stage/usr/share/licenses/reactivegit/LICENSE
+    - name: Stage the desktop integration
+      run: |
+        mkdir -p artifacts/stage/usr/share/applications artifacts/stage/usr/share/metainfo artifacts/stage/usr/share/icons
+        cp packaging/linux/net.glennwatson.ReactiveGit.desktop artifacts/stage/usr/share/applications/
+        cp packaging/linux/net.glennwatson.ReactiveGit.metainfo.xml artifacts/stage/usr/share/metainfo/
+        cp -R packaging/linux/icons/hicolor artifacts/stage/usr/share/icons/hicolor
+    - name: Stage the AppDir
+      run: |
+        mkdir -p artifacts/appdir/usr/share/applications artifacts/appdir/usr/share/metainfo artifacts/appdir/usr/share/icons
+        cp -R "artifacts/$RID" artifacts/appdir/usr/bin
+        ln -s ReactiveGit artifacts/appdir/usr/bin/reactivegit
+        ln -s usr/bin/ReactiveGit artifacts/appdir/AppRun
+        cp -R packaging/linux/icons/hicolor artifacts/appdir/usr/share/icons/hicolor
+    - name: Stage the AppDir desktop entry and icon
+      run: |
+        cp packaging/linux/net.glennwatson.ReactiveGit.desktop artifacts/appdir/
+        cp packaging/linux/net.glennwatson.ReactiveGit.desktop artifacts/appdir/usr/share/applications/
+        cp packaging/linux/icons/hicolor/256x256/apps/net.glennwatson.ReactiveGit.png artifacts/appdir/
+        ln -s net.glennwatson.ReactiveGit.png artifacts/appdir/.DirIcon
+    - name: Stage the AppDir metadata
+      run: cp packaging/linux/net.glennwatson.ReactiveGit.metainfo.xml artifacts/appdir/usr/share/metainfo/net.glennwatson.ReactiveGit.appdata.xml
+    - name: Build the RPM
+      uses: glennawatson/actions-common/.github/actions/rpm-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/stage
+        output: artifacts/reactivegit-${{ needs.version.outputs.version }}-1.${{ matrix.rpm-architecture }}.rpm
+        name: reactivegit
+        version: ${{ needs.version.outputs.version }}
+        architecture: ${{ matrix.rpm-architecture }}
+        summary: Desktop Git client
+        description: |
+          Browse and manage Git repositories: history, branches, tags and reflog in one tabbed window.
+          Built with Avalonia and ReactiveUI, and uses the Git installed on the computer.
+        license: MIT
+        url: https://github.com/glennawatson/ReactiveGit
+        vendor: Glenn Watson
+        requires: |
+          git
+          fontconfig
+          libX11
+        recommends: |
+          libICE
+          libSM
+        owned-directories: |
+          /usr/lib/reactivegit
+          /usr/share/licenses/reactivegit
+    - name: Build the DEB
+      uses: glennawatson/actions-common/.github/actions/deb-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/stage
+        output: artifacts/reactivegit_${{ needs.version.outputs.version }}_${{ matrix.deb-architecture }}.deb
+        name: reactivegit
+        version: ${{ needs.version.outputs.version }}
+        architecture: ${{ matrix.deb-architecture }}
+        maintainer: Glenn Watson
+        summary: Desktop Git client
+        description: |
+          Browse and manage Git repositories: history, branches, tags and reflog in one tabbed window.
+          Built with Avalonia and ReactiveUI, and uses the Git installed on the computer.
+        homepage: https://github.com/glennawatson/ReactiveGit
+        section: vcs
+        depends: |
+          git
+          libfontconfig1 | fontconfig
+          libx11-6 | libX11
+        recommends: |
+          libice6
+          libsm6
+    - name: Build the AppImage
+      uses: glennawatson/actions-common/.github/actions/appimage-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        appdir: artifacts/appdir
+        architecture: ${{ matrix.rpm-architecture }}
+        output: artifacts/ReactiveGit-${{ needs.version.outputs.version }}-${{ matrix.rpm-architecture }}.AppImage
+    - name: Build the tar.gz
+      run: tar -czf "artifacts/reactivegit-$VERSION-$RID.tar.gz" -C artifacts "$RID"
+    - name: Upload the Linux packages
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: packages-${{ matrix.rid }}
+        path: |
+          artifacts/ReactiveGit-*.AppImage
+          artifacts/reactivegit_*.deb
+          artifacts/reactivegit-*.rpm
+          artifacts/reactivegit-*.tar.gz
+        if-no-files-found: error
+  package-macos:
+    name: Package ${{ matrix.rid }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [osx-arm64, osx-x64]
+    runs-on: macos-latest
+    env:
+      RID: ${{ matrix.rid }}
+      VERSION: ${{ needs.version.outputs.version }}
+      APP: artifacts/macos-${{ matrix.rid }}.noindex/ReactiveGit.app
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Setup .NET Environment
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        src-folder: 'src'
+        stamp-version: 'false'
+        dotnet-versions: 11.0.x
+    - name: Publish Native AOT
+      run: dotnet run --file src/tools/Publish.cs -- "${{ matrix.rid }}" "-p:Version=${{ needs.version.outputs.version }}" "-p:MinVerVersionOverride=${{ needs.version.outputs.version }}"
+    - name: Lay out the app bundle
+      uses: glennawatson/actions-common/.github/actions/macos-app-bundle@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/${{ matrix.rid }}
+        output: artifacts/macos-${{ matrix.rid }}.noindex/ReactiveGit.app
+        name: ReactiveGit
+        bundle-identifier: net.glennwatson.ReactiveGit
+        version: ${{ needs.version.outputs.version }}
+        executable: ReactiveGit
+        icon: packaging/macos/ReactiveGit.icns
+        minimum-system-version: '12.0'
+        category: public.app-category.developer-tools
+        copyright: Copyright (c) 2026 Glenn Watson. MIT licensed.
+    - name: Sign the app bundle (ad hoc)
+      run: codesign --force --deep --sign - "$APP"
+    - name: Build the DMG
+      uses: glennawatson/actions-common/.github/actions/dmg-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/macos-${{ matrix.rid }}.noindex
+        volume-name: ReactiveGit
+        output: artifacts/reactivegit-${{ needs.version.outputs.version }}-${{ matrix.rid }}.dmg
+    - name: Build the app zip
+      run: tar -a -cf "artifacts/reactivegit-$VERSION-$RID.app.zip" -C "artifacts/macos-$RID.noindex" "ReactiveGit.app"
+    - name: Upload the macOS packages
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: packages-${{ matrix.rid }}
+        path: |
+          artifacts/reactivegit-*.dmg
+          artifacts/reactivegit-*.app.zip
+        if-no-files-found: error
+  sign:
+    name: Sign the app packages
+    needs: [version, publish-windows, package-linux, package-macos]
+    runs-on: ubuntu-latest
+    environment:
+      name: release
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Setup .NET Environment
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        src-folder: 'src'
+        stamp-version: 'false'
+        dotnet-versions: 11.0.x
+    - name: Download the x64 Windows app
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: app-win-x64
+        path: artifacts/win-x64
+    - name: Download the ARM64 Windows app
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: app-win-arm64
+        path: artifacts/win-arm64
+    - name: Download the Linux and macOS packages
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: packages-*
+        merge-multiple: true
+        path: release
+    - name: Gather the executables
+      run: |
+        mkdir -p artifacts/exe
+        mv artifacts/win-x64/ReactiveGit.exe artifacts/exe/reactivegit-win-x64.exe
+        mv artifacts/win-arm64/ReactiveGit.exe artifacts/exe/reactivegit-win-arm64.exe
+    - name: Sign the executables and RPMs
+      uses: glennawatson/actions-common/.github/actions/simplysign@4163d14e04b89a20a15654f746828779d06cd000 # main
+      env:
+        CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
+        CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+        CERTUM_CERT_FINGERPRINT: ${{ secrets.CERTUM_CERT_FINGERPRINT }}
+      with:
+        authenticode: 'artifacts/exe/*.exe'
+        rpm: 'release/*.rpm'
+    - name: Return the executables
+      run: |
+        mv artifacts/exe/reactivegit-win-x64.exe artifacts/win-x64/ReactiveGit.exe
+        mv artifacts/exe/reactivegit-win-arm64.exe artifacts/win-arm64/ReactiveGit.exe
+    - name: Stage the MSIX payloads
+      run: |
+        cp -R artifacts/win-x64 artifacts/msix-win-x64
+        cp -R artifacts/win-arm64 artifacts/msix-win-arm64
+        cp LICENSE artifacts/msix-win-x64/LICENSE
+        cp LICENSE artifacts/msix-win-arm64/LICENSE
+    - name: Add the MSIX logos
+      run: |
+        mkdir -p artifacts/msix-win-x64/Assets
+        cp packaging/linux/icons/hicolor/48x48/apps/net.glennwatson.ReactiveGit.png artifacts/msix-win-x64/Assets/Square44x44Logo.png
+        cp packaging/linux/icons/hicolor/256x256/apps/net.glennwatson.ReactiveGit.png artifacts/msix-win-x64/Assets/Square150x150Logo.png
+        cp packaging/linux/icons/hicolor/48x48/apps/net.glennwatson.ReactiveGit.png artifacts/msix-win-x64/Assets/StoreLogo.png
+    - name: Add the ARM64 MSIX logos
+      run: cp -R artifacts/msix-win-x64/Assets artifacts/msix-win-arm64/Assets
+    - name: Build the x64 MSIX
+      uses: glennawatson/actions-common/.github/actions/msix-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/msix-win-x64
+        output: release/reactivegit-${{ needs.version.outputs.version }}-win-x64.msix
+        identity-name: net.glennwatson.ReactiveGit
+        publisher: 'CN=Glenn Andrew Watson, O=Glenn Andrew Watson, L=Mooroolbark, S=Victoria, C=AU'
+        version: ${{ needs.version.outputs.version }}
+        architecture: x64
+        display-name: ReactiveGit
+        publisher-display-name: Glenn Watson
+        description: A desktop Git client
+        executable: ReactiveGit.exe
+        application-id: ReactiveGit
+        square44-logo: Assets/Square44x44Logo.png
+        square150-logo: Assets/Square150x150Logo.png
+        store-logo: Assets/StoreLogo.png
+        min-version: 10.0.19041.0
+    - name: Build the ARM64 MSIX
+      uses: glennawatson/actions-common/.github/actions/msix-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/msix-win-arm64
+        output: release/reactivegit-${{ needs.version.outputs.version }}-win-arm64.msix
+        identity-name: net.glennwatson.ReactiveGit
+        publisher: 'CN=Glenn Andrew Watson, O=Glenn Andrew Watson, L=Mooroolbark, S=Victoria, C=AU'
+        version: ${{ needs.version.outputs.version }}
+        architecture: arm64
+        display-name: ReactiveGit
+        publisher-display-name: Glenn Watson
+        description: A desktop Git client
+        executable: ReactiveGit.exe
+        application-id: ReactiveGit
+        square44-logo: Assets/Square44x44Logo.png
+        square150-logo: Assets/Square150x150Logo.png
+        store-logo: Assets/StoreLogo.png
+        min-version: 10.0.19041.0
+    - name: Build the x64 MSI
+      uses: glennawatson/actions-common/.github/actions/msi-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/win-x64
+        output: release/reactivegit-${{ needs.version.outputs.version }}-win-x64.msi
+        product-name: ReactiveGit
+        manufacturer: Glenn Watson
+        version: ${{ needs.version.outputs.version }}
+        upgrade-code: '{BB0E2D3C-BDE2-4DA5-A60F-7F3B0C241576}'
+        architecture: x64
+        install-folder: 'Glenn Watson\ReactiveGit'
+        executable: ReactiveGit.exe
+        icon: packaging/windows/ReactiveGit.ico
+        homepage: https://github.com/glennawatson/ReactiveGit
+    - name: Build the ARM64 MSI
+      uses: glennawatson/actions-common/.github/actions/msi-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/win-arm64
+        output: release/reactivegit-${{ needs.version.outputs.version }}-win-arm64.msi
+        product-name: ReactiveGit
+        manufacturer: Glenn Watson
+        version: ${{ needs.version.outputs.version }}
+        upgrade-code: '{BB0E2D3C-BDE2-4DA5-A60F-7F3B0C241576}'
+        architecture: arm64
+        install-folder: 'Glenn Watson\ReactiveGit'
+        executable: ReactiveGit.exe
+        icon: packaging/windows/ReactiveGit.ico
+        homepage: https://github.com/glennawatson/ReactiveGit
+    - name: Zip the x64 app
+      uses: glennawatson/actions-common/.github/actions/zip-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/win-x64
+        output: release/reactivegit-${{ needs.version.outputs.version }}-win-x64.zip
+    - name: Zip the ARM64 app
+      uses: glennawatson/actions-common/.github/actions/zip-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        source: artifacts/win-arm64
+        output: release/reactivegit-${{ needs.version.outputs.version }}-win-arm64.zip
+    - name: Checkout the AUR generator
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: glennawatson/actions-common
+        ref: 4163d14e04b89a20a15654f746828779d06cd000 # main
+        path: .actions-common
+        persist-credentials: false
+    - name: Write the AUR PKGBUILD and .SRCINFO
+      shell: sh
+      env:
+        AUR_DEBS: release
+        AUR_NAME: reactivegit-bin
+        AUR_VERSION: ${{ needs.version.outputs.version }}
+        AUR_DESCRIPTION: Desktop Git client
+        AUR_URL: https://github.com/glennawatson/ReactiveGit
+        AUR_LICENSE: MIT
+        AUR_DEPENDS: |
+          git
+          fontconfig
+          libx11
+          libice
+          libsm
+          gcc-libs
+          glibc
+        AUR_OPTDEPENDS: |
+          wayland: native Wayland support
+          libxkbcommon: Wayland keyboard input
+        AUR_OPTIONS: |
+          !strip
+          !debug
+        AUR_MAINTAINER: Glenn Watson
+        AUR_SOURCE_URL: https://github.com/glennawatson/ReactiveGit/releases/download/${{ needs.version.outputs.tag }}/{file}
+        AUR_OUTPUT: release
+      run: dotnet run --file .actions-common/.github/actions/aur-build/aur-build.cs
+    - name: Sign the Windows installers
+      uses: glennawatson/actions-common/.github/actions/simplysign@4163d14e04b89a20a15654f746828779d06cd000 # main
+      env:
+        CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
+        CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+        CERTUM_CERT_FINGERPRINT: ${{ secrets.CERTUM_CERT_FINGERPRINT }}
+      with:
+        authenticode: 'release/*.msi*'
+    - name: Upload the release files
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: release-assets
+        path: release
+        include-hidden-files: true
+        if-no-files-found: error
+  verify-linux:
+    name: Verify ${{ matrix.rid }} DEB and AppImage
+    needs: [version, sign]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - rid: linux-x64
+          runner: ubuntu-latest
+          deb-architecture: amd64
+          architecture: x86_64
+        - rid: linux-arm64
+          runner: ubuntu-24.04-arm
+          deb-architecture: arm64
+          architecture: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+    - name: Download the release files
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: release-assets
+        path: packages
+    - name: Verify the DEB
+      uses: glennawatson/actions-common/.github/actions/deb-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        package: packages/reactivegit_${{ needs.version.outputs.version }}_${{ matrix.deb-architecture }}.deb
+        name: reactivegit
+        expect-files: |
+          /usr/bin/reactivegit
+          /usr/lib/reactivegit/ReactiveGit
+          /usr/share/applications/net.glennwatson.ReactiveGit.desktop
+          /usr/share/metainfo/net.glennwatson.ReactiveGit.metainfo.xml
+    - name: Verify the AppImage
+      uses: glennawatson/actions-common/.github/actions/appimage-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        package: packages/ReactiveGit-${{ needs.version.outputs.version }}-${{ matrix.architecture }}.AppImage
+  verify-rpm:
+    name: Verify ${{ matrix.rid }} RPM
+    needs: [version, sign]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - rid: linux-x64
+          runner: ubuntu-latest
+          architecture: x86_64
+        - rid: linux-arm64
+          runner: ubuntu-24.04-arm
+          architecture: aarch64
+    runs-on: ${{ matrix.runner }}
+    container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    steps:
+    - name: Download the release files
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: release-assets
+        path: packages
+    - name: Verify the RPM
+      uses: glennawatson/actions-common/.github/actions/rpm-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        package: packages/reactivegit-${{ needs.version.outputs.version }}-1.${{ matrix.architecture }}.rpm
+        name: reactivegit
+        expect-files: |
+          /usr/bin/reactivegit
+          /usr/lib/reactivegit/ReactiveGit
+          /usr/share/applications/net.glennwatson.ReactiveGit.desktop
+          /usr/share/metainfo/net.glennwatson.ReactiveGit.metainfo.xml
+  verify-windows:
+    name: Verify ${{ matrix.rid }} MSI and MSIX
+    needs: [version, sign]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - rid: win-x64
+          runner: windows-latest
+        - rid: win-arm64
+          runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+    - name: Download the release files
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: release-assets
+        path: packages
+    - name: Verify the MSI
+      uses: glennawatson/actions-common/.github/actions/msi-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        package: packages\reactivegit-${{ needs.version.outputs.version }}-${{ matrix.rid }}.msi
+        expect-files: |
+          %ProgramFiles%\Glenn Watson\ReactiveGit\ReactiveGit.exe
+    - name: Verify the MSIX
+      uses: glennawatson/actions-common/.github/actions/msix-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        package: packages/reactivegit-${{ needs.version.outputs.version }}-${{ matrix.rid }}.msix
+        identity-name: net.glennwatson.ReactiveGit
+        executable: ReactiveGit.exe
+  verify-macos:
+    name: Verify ${{ matrix.rid }} DMG
+    needs: [version, sign]
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [osx-arm64, osx-x64]
+    runs-on: macos-latest
+    steps:
+    - name: Download the release files
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: release-assets
+        path: packages
+    - name: Verify the DMG
+      uses: glennawatson/actions-common/.github/actions/dmg-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      with:
+        package: packages/reactivegit-${{ needs.version.outputs.version }}-${{ matrix.rid }}.dmg
+        app: ReactiveGit.app
+        signed: 'true'
+  release:
+    name: Create release (${{ needs.version.outputs.version }})
+    needs: [version, verify-linux, verify-rpm, verify-windows, verify-macos]
+    permissions:
+      contents: write
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-create-release.yml@4163d14e04b89a20a15654f746828779d06cd000 # main
+    with:
+      version: ${{ needs.version.outputs.version }}
+      tag: ${{ needs.version.outputs.tag }}
+      artifactName: release-assets
+      assetGlob: '*'
+      prerelease: ${{ needs.version.outputs.prerelease == 'true' }}

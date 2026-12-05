@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest a change to ReactiveGit.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Describe the task you want to complete. Explain what gets in the way.
+      placeholder: When I use the app, I need ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-change
+    attributes:
+      label: Proposed change
+      description: Describe what the app should do. Give a short example.
+    validations:
+      required: true
+  - type: textarea
+    id: completion-checks
+    attributes:
+      label: Completion checks
+      description: List the results that would show the change works.
+      placeholder: |-
+        - [ ] I can ...
+        - [ ] The output preserves ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Platforms
+      description: Select each platform the change affects.
+      multiple: true
+      options:
+        - Windows
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Describe any workaround or other approach you have tried.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Add related issues, examples or screenshots. Include technical details if you have them.

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\ReactiveGit.Gui.Core\ReactiveGit.Gui.Core.csproj" />
+  </ItemGroup>
+</Project>
