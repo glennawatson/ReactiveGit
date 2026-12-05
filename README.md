@@ -27,7 +27,7 @@ Git must be installed and on your `PATH`.
 
 | Menu | Holds |
 |---|---|
-| **File** | Open, create and close repositories. |
+| **File** | Open, create and close repositories, and exit. |
 | **Repository** | Refresh (F5), fetch, pull with merge or rebase, push, push with force-with-lease, new branch, new tag, stash and add remote. |
 
 The toolbar repeats the most used commands: **Fetch**, **Pull**, **Push**, **Branch**, **Stash** and **Refresh**. On the right it shows the current branch and how many commits it has to push and to pull, for example `main: 2 to push, 1 to pull (origin/main)`.
@@ -63,6 +63,16 @@ Right-click for the tools that fit what is under the pointer:
 ![The History view with the graph of every branch, labels, and the selected commit's files and diff](docs/images/history.png)
 
 ![History and blame of one file](docs/images/file-history.png)
+
+## Shortcuts
+
+| Action | Shortcut |
+|---|---|
+| Open a menu | Alt and the underlined letter, such as Alt+F for File or Alt+R for Repository |
+| Open / close a repository | Ctrl+O / Ctrl+W |
+| Refresh every view | F5 |
+| Commit the staged changes | Ctrl+Enter in the message box |
+| Act on the item under the pointer | Right-click |
 
 ## Limits
 
