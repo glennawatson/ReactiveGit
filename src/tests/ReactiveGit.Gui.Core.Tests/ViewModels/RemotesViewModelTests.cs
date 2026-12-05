@@ -39,4 +39,27 @@ public class RemotesViewModelTests
         await Assert.That(panel.Remotes[0].Name).IsEqualTo("origin");
         await Assert.That(panel.Remotes[0].FetchUrl).IsEqualTo(server.Path);
     }
+
+    /// <summary>Verifies that fetching a remote brings in its branches, and a confirmed remove takes it away.</summary>
+    /// <param name="cancellationToken">Cancels the test.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FetchThenRemove_Remote_FetchesAndRemoves(CancellationToken cancellationToken)
+    {
+        await using var repository = await SidePanelTestHelpers.CreateWithCommitAsync(cancellationToken);
+        await using var server = await SidePanelTestHelpers.CreateRemoteAsync(repository, cancellationToken);
+        _ = await server.CommitFileAsync("remote.txt", "remote", cancellationToken);
+        using var details = new RepositoryDetails(repository.Path, watchFiles: false);
+        using var confirm = _dialogs.Confirm.RegisterHandler(static context => context.SetOutput(true));
+        var panel = new RemotesViewModel(_output, _dialogs) { Repository = details };
+        await Assert.That(() => panel.Remotes.Count).WaitsFor(static count => count.IsEqualTo(1), SidePanelTestHelpers.LoadTimeout, cancellationToken: cancellationToken);
+
+        panel.SelectedRemote = panel.Remotes[0];
+        _ = await panel.FetchRemoteCommand.Execute().LastAsync(cancellationToken);
+        var remoteBranches = await repository.GitAsync(["branch", "--remotes", "--format=%(refname:short)"], cancellationToken);
+        await Assert.That(remoteBranches).Contains("origin/main");
+
+        _ = await panel.RemoveRemoteCommand.Execute().LastAsync(cancellationToken);
+        await Assert.That(await repository.GitAsync(["remote"], cancellationToken)).IsEmpty();
+    }
 }
