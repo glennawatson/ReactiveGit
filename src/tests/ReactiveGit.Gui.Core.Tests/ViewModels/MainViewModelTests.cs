@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using ReactiveGit.Gui.Core.ViewModels;
+using ReactiveUI.Primitives;
 
 namespace ReactiveGit.Gui.Core.Tests.ViewModels;
 
@@ -59,7 +60,7 @@ public class MainViewModelTests
         }
 
         await Assert.That(() => main.Branches.Roots.Count).WaitsFor(static count => count.IsEqualTo(1), LoadTimeout, cancellationToken: cancellationToken);
-        await Assert.That(() => main.SelectedRepository!.History.Commits.Count).WaitsFor(static count => count.IsEqualTo(1), LoadTimeout, cancellationToken: cancellationToken);
+        await Assert.That(() => main.SelectedRepository!.History.Rows.Count).WaitsFor(static count => count.IsEqualTo(1), LoadTimeout, cancellationToken: cancellationToken);
     }
 
     /// <summary>Verifies that opening the same repository twice keeps one tab.</summary>
@@ -89,7 +90,7 @@ public class MainViewModelTests
         _ = _dialogs.SelectFolder.RegisterHandler(context => context.SetOutput(repository.Path));
         using var main = new MainViewModel(_dialogs);
 
-        await ObservableTasks.RunAsync(main.OpenRepositoryCommand.Execute(), cancellationToken);
+        _ = await main.OpenRepositoryCommand.Execute().LastAsync(cancellationToken);
 
         await Assert.That(main.Repositories).Count().IsEqualTo(1);
     }
@@ -103,7 +104,7 @@ public class MainViewModelTests
         _ = _dialogs.SelectFolder.RegisterHandler(static context => context.SetOutput(null));
         using var main = new MainViewModel(_dialogs);
 
-        await ObservableTasks.RunAsync(main.OpenRepositoryCommand.Execute(), cancellationToken);
+        _ = await main.OpenRepositoryCommand.Execute().LastAsync(cancellationToken);
 
         await Assert.That(main.Repositories).IsEmpty();
     }
@@ -120,7 +121,7 @@ public class MainViewModelTests
             _ = _dialogs.SelectFolder.RegisterHandler(context => context.SetOutput(folder));
             using var main = new MainViewModel(_dialogs);
 
-            await ObservableTasks.RunAsync(main.CreateRepositoryCommand.Execute(), cancellationToken);
+            _ = await main.CreateRepositoryCommand.Execute().LastAsync(cancellationToken);
 
             await Assert.That(Directory.Exists(Path.Combine(folder, ".git"))).IsTrue();
             await Assert.That(main.SelectedRepository?.Title).IsEqualTo("new-repository");
@@ -141,7 +142,7 @@ public class MainViewModelTests
         using var main = new MainViewModel(_dialogs);
         _ = main.OpenRepository(repository.Path);
 
-        await ObservableTasks.RunAsync(main.CloseRepositoryCommand.Execute(), cancellationToken);
+        _ = await main.CloseRepositoryCommand.Execute().LastAsync(cancellationToken);
 
         await Assert.That(main.Repositories).IsEmpty();
         await Assert.That(main.SelectedRepository).IsNull();
@@ -165,7 +166,7 @@ public class MainViewModelTests
         await Assert.That(() => main.Branches.Roots.Count).WaitsFor(static count => count.IsEqualTo(TwoBranches), LoadTimeout, cancellationToken: cancellationToken);
         main.Branches.SelectedNode = main.Branches.Roots[0];
 
-        await ObservableTasks.RunAsync(main.Branches.CheckoutCommand.Execute(), cancellationToken);
+        _ = await main.Branches.CheckoutCommand.Execute().LastAsync(cancellationToken);
 
         await Assert.That(() => main.Output.Text.Contains("checkout develop", StringComparison.Ordinal))
             .WaitsFor(static shown => shown.IsTrue(), LoadTimeout, cancellationToken: cancellationToken);

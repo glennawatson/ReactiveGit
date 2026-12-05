@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using ReactiveGit.Library.GitProcess.Managers;
+using ReactiveUI.Primitives;
 
 namespace ReactiveGit.Gui.Core.Tests;
 
@@ -68,6 +69,9 @@ internal sealed class TemporaryGitRepository : IAsyncDisposable
         await repository.GitAsync([ConfigCommand, "gc.auto", "0"], cancellationToken);
         await repository.GitAsync([ConfigCommand, "maintenance.auto", FalseValue], cancellationToken);
         await repository.GitAsync([ConfigCommand, "core.fsmonitor", FalseValue], cancellationToken);
+
+        // Git for Windows turns on line-ending conversion, which would change the file contents the tests compare.
+        await repository.GitAsync([ConfigCommand, "core.autocrlf", FalseValue], cancellationToken);
         return repository;
     }
 
@@ -100,8 +104,8 @@ internal sealed class TemporaryGitRepository : IAsyncDisposable
     /// <param name="cancellationToken">Cancels the command.</param>
     /// <returns>The standard output lines.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal Task<List<string>> GitAsync(string[] arguments, CancellationToken cancellationToken) =>
-        ObservableTasks.ToListAsync(Process.RunGit(arguments), cancellationToken);
+    internal Task<IList<string>> GitAsync(string[] arguments, CancellationToken cancellationToken) =>
+        Process.RunGit(arguments).CollectList().LastAsync(cancellationToken);
 
     /// <summary>Writes a file, stages it and commits it.</summary>
     /// <param name="fileName">The file name relative to the working tree.</param>

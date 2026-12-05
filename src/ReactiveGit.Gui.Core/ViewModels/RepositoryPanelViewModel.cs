@@ -8,6 +8,7 @@ using ReactiveGit.Gui.Core.Models;
 using ReactiveUI;
 using ReactiveUI.Binding;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 
 namespace ReactiveGit.Gui.Core.ViewModels;
@@ -22,16 +23,31 @@ public abstract partial class RepositoryPanelViewModel : ReactiveObject
     /// <summary>Initializes a new instance of the <see cref="RepositoryPanelViewModel"/> class.</summary>
     /// <param name="output">The output panel that receives errors.</param>
     protected RepositoryPanelViewModel(OutputViewModel output)
+        : this(output, static repository => repository.RefsChanged)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="RepositoryPanelViewModel"/> class.</summary>
+    /// <param name="output">The output panel that receives errors.</param>
+    /// <param name="whenStale">Picks the repository signal that means the panel is out of date.</param>
+    protected RepositoryPanelViewModel(OutputViewModel output, Func<RepositoryDetails, IObservable<RxVoid>> whenStale)
     {
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(whenStale);
 
         Output = output;
         RefreshCommand = ReactiveCommand.CreateFromTask(RefreshAsync);
         output.Watch(RefreshCommand.ThrownExceptions);
 
-        // Reload whenever the panel is pointed at another repository, or cleared. Execute runs even while an earlier
-        // refresh is still going, unlike InvokeCommand, and RefreshAsync makes sure the newest one wins.
-        _ = this.WhenAnyValue(static x => x.Repository).Subscribe(new ActionObserver<RepositoryDetails?>(_ => StartRefresh()));
+        // Load when the panel is pointed at a repository, then again each time that repository changes. SwitchTo drops
+        // the old repository's signal as soon as another one is selected. Execute runs even while an earlier refresh
+        // is still going, unlike InvokeCommand, and RefreshAsync makes sure the newest one wins.
+        _ = this.WhenAnyValue(static x => x.Repository)
+            .Map(repository => repository is null
+                ? Signal.Emit(RxVoid.Default)
+                : whenStale(repository).ObserveOn(RxSchedulers.MainThreadScheduler).Prepend(RxVoid.Default))
+            .SwitchTo()
+            .Subscribe(_ => StartRefresh());
     }
 
     /// <summary>Gets the panel title.</summary>
@@ -67,7 +83,7 @@ public abstract partial class RepositoryPanelViewModel : ReactiveObject
     /// <typeparam name="T">The item type.</typeparam>
     /// <param name="target">The collection.</param>
     /// <param name="items">The new items.</param>
-    protected static void Replace<T>(ObservableCollection<T> target, List<T> items)
+    protected static void Replace<T>(ObservableCollection<T> target, IList<T> items)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(items);
@@ -76,6 +92,16 @@ public abstract partial class RepositoryPanelViewModel : ReactiveObject
         foreach (var item in items)
         {
             target.Add(item);
+        }
+    }
+
+    /// <summary>Sends the errors of each command to the output panel for as long as the command lives.</summary>
+    /// <param name="commands">The commands.</param>
+    protected void Watch(params ReadOnlySpan<IReactiveCommand> commands)
+    {
+        foreach (var command in commands)
+        {
+            Output.Watch(command.ThrownExceptions);
         }
     }
 
@@ -89,5 +115,5 @@ public abstract partial class RepositoryPanelViewModel : ReactiveObject
     protected abstract void Clear();
 
     /// <summary>Starts a refresh without waiting for it. Errors reach the output panel through the command.</summary>
-    private void StartRefresh() => _ = RefreshCommand.Execute().Subscribe(new ActionObserver<RxVoid>(static _ => { }));
+    private void StartRefresh() => _ = RefreshCommand.Execute().Subscribe(static _ => { }, static _ => { });
 }

@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ReactiveGit.Gui.Core.ViewModels"
+             xmlns:git="using:ReactiveGit.Library.Core.Model"
+             xmlns:c="using:ReactiveGit.Gui.Avalonia.Controls"
+             xmlns:conv="using:ReactiveGit.Gui.Avalonia.Converters"
+             x:Class="ReactiveGit.Gui.Avalonia.Views.WorkingCopyView"
+             x:DataType="vm:WorkingCopyViewModel">
+  <Grid ColumnDefinitions="340,4,*">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,*,Auto">
+      <!-- Shown only while a merge waits for its conflicts to be resolved. -->
+      <Border Grid.Row="0" Classes="banner" IsVisible="{Binding IsMerging}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Abort merge" Command="{Binding AbortMergeCommand}" />
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Merge in progress. Resolve the conflicts, stage the files, then commit." />
+        </DockPanel>
+      </Border>
+
+      <DockPanel Grid.Row="1" Classes="section">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <Button Classes="flat" Content="Stage all" Command="{Binding StageAllCommand}" ToolTip.Tip="Stage every change (git add --all)" />
+          <Button Classes="flat" Content="Stage" Command="{Binding StageCommand}" ToolTip.Tip="Stage the selected file" />
+          <Button Classes="flat" Content="Discard" Command="{Binding DiscardCommand}" ToolTip.Tip="Discard the changes to the selected file" />
+        </StackPanel>
+        <TextBlock Classes="heading" Text="Unstaged" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+      <ListBox Grid.Row="2" Classes="files" ItemsSource="{Binding Unstaged}" SelectedItem="{Binding SelectedUnstaged}">
+        <ListBox.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="Stage" Command="{Binding StageCommand}" />
+            <MenuItem Header="Discard changes..." Command="{Binding DiscardCommand}" />
+            <Separator />
+            <MenuItem Header="History and blame" Command="{Binding ShowFileHistoryCommand}" />
+          </ContextMenu>
+        </ListBox.ContextMenu>
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="git:GitFileStatus">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Classes="state"
+                         Text="{Binding Converter={x:Static conv:GitDisplayConverters.UnstagedLetter}}"
+                         Foreground="{Binding Converter={x:Static conv:GitDisplayConverters.UnstagedBrush}}" />
+              <TextBlock Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <GridSplitter Grid.Row="3" ResizeDirection="Rows" />
+
+      <DockPanel Grid.Row="4" Classes="section">
+        <Button DockPanel.Dock="Right" Classes="flat" Content="Unstage" Command="{Binding UnstageCommand}" ToolTip.Tip="Move the selected file back to unstaged" />
+        <TextBlock Classes="heading" Text="Staged" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+      <ListBox Grid.Row="5" Classes="files" ItemsSource="{Binding Staged}" SelectedItem="{Binding SelectedStaged}">
+        <ListBox.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="Unstage" Command="{Binding UnstageCommand}" />
+            <Separator />
+            <MenuItem Header="History and blame" Command="{Binding ShowFileHistoryCommand}" />
+          </ContextMenu>
+        </ListBox.ContextMenu>
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="git:GitFileStatus">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Classes="state"
+                         Text="{Binding Converter={x:Static conv:GitDisplayConverters.StagedLetter}}"
+                         Foreground="{Binding Converter={x:Static conv:GitDisplayConverters.StagedBrush}}" />
+              <TextBlock Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <StackPanel Grid.Row="6" Margin="8" Spacing="6">
+        <TextBox Classes="message" PlaceholderText="Commit message" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" MaxHeight="220" Text="{Binding CommitMessage}" />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="accent" Content="Commit" Command="{Binding CommitCommand}" HotKey="Ctrl+Enter" ToolTip.Tip="Commit the staged changes (Ctrl+Enter)" />
+          <CheckBox Content="Amend last commit" IsChecked="{Binding Amend}" />
+        </DockPanel>
+      </StackPanel>
+    </Grid>
+
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+    <DockPanel Grid.Column="2">
+      <DockPanel DockPanel.Dock="Top" Classes="section">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <Button Classes="flat" Content="Stage / unstage hunk" Command="{Binding StageHunkCommand}" ToolTip.Tip="Stage the hunk under the caret, or unstage it when a staged file is shown" />
+          <Button Classes="flat" Content="Discard hunk" Command="{Binding DiscardHunkCommand}" ToolTip.Tip="Remove the hunk under the caret from the working tree" />
+        </StackPanel>
+        <TextBlock Classes="heading" Text="Diff" />
+      </DockPanel>
+      <c:DiffViewer Diff="{Binding Diff}" SelectedHunk="{Binding SelectedHunk}" CaretLine="{Binding DiffCaretLine}" />
+    </DockPanel>
+  </Grid>
+</UserControl>

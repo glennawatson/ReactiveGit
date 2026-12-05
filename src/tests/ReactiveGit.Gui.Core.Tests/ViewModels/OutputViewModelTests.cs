@@ -4,6 +4,8 @@
 
 using System.Diagnostics;
 using ReactiveGit.Gui.Core.ViewModels;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 
 namespace ReactiveGit.Gui.Core.Tests.ViewModels;
 
@@ -45,7 +47,7 @@ public class OutputViewModelTests
     {
         _output.Append("line");
 
-        await ObservableTasks.RunAsync(_output.ClearCommand.Execute(), cancellationToken);
+        _ = await _output.ClearCommand.Execute().LastAsync(cancellationToken);
 
         await Assert.That(_output.Text).IsEmpty();
     }
@@ -55,7 +57,7 @@ public class OutputViewModelTests
     [Test]
     public async Task Watch_ErrorReported_AppendsError()
     {
-        using System.Reactive.Subjects.Subject<Exception> errors = new();
+        using Signal<Exception> errors = new();
         _output.Watch(errors);
 
         errors.OnNext(new InvalidOperationException("failed"));

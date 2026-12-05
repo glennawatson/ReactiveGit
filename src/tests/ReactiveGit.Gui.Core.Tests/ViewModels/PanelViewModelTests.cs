@@ -6,6 +6,7 @@ using System.Diagnostics;
 using ReactiveGit.Gui.Core.Models;
 using ReactiveGit.Gui.Core.ViewModels;
 using ReactiveGit.Library.Core.Model;
+using ReactiveUI.Primitives;
 
 namespace ReactiveGit.Gui.Core.Tests.ViewModels;
 
@@ -22,6 +23,9 @@ public class PanelViewModelTests
     /// <summary>The number of commits in a two-commit repository.</summary>
     private const int TwoCommits = 2;
 
+    /// <summary>The position of the reset menu in the action menu.</summary>
+    private const int ResetMenuIndex = 4;
+
     /// <summary>The git command that manages branches.</summary>
     private const string BranchCommand = "branch";
 
@@ -29,7 +33,7 @@ public class PanelViewModelTests
     private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The titles of the top-level actions, in menu order.</summary>
-    private static readonly string[] ActionTitles = ["Reset", "Check out", "Check out, discarding changes"];
+    private static readonly string[] ActionTitles = ["Check out", "Check out, discarding changes", "New branch here...", "New tag here...", "Reset current branch here", "Push tag", "Delete tag"];
 
     /// <summary>The reset modes, in menu order.</summary>
     private static readonly object?[] ResetModes = [ResetMode.Hard, ResetMode.Mixed, ResetMode.Soft];
@@ -81,7 +85,7 @@ public class PanelViewModelTests
         await using var repository = await CreateRepositoryAsync(commits: 1, cancellationToken);
         _ = await repository.GitAsync([BranchCommand, "feature/login"], cancellationToken);
         using var details = new RepositoryDetails(repository.Path);
-        var panel = new BranchesViewModel(_output) { Repository = details };
+        var panel = new BranchesViewModel(_output, _dialogs) { Repository = details };
 
         await Assert.That(() => panel.Roots.Count).WaitsFor(static count => count.IsEqualTo(TwoCommits), LoadTimeout, cancellationToken: cancellationToken);
         var feature = await Assert.That(panel.Roots[0]).IsTypeOf<BranchFolder>();
@@ -99,11 +103,11 @@ public class PanelViewModelTests
         await using var repository = await CreateRepositoryAsync(commits: 1, cancellationToken);
         _ = await repository.GitAsync([BranchCommand, "develop"], cancellationToken);
         using var details = new RepositoryDetails(repository.Path);
-        var panel = new BranchesViewModel(_output) { Repository = details };
+        var panel = new BranchesViewModel(_output, _dialogs) { Repository = details };
         await Assert.That(() => panel.Roots.Count).WaitsFor(static count => count.IsEqualTo(TwoCommits), LoadTimeout, cancellationToken: cancellationToken);
         panel.SelectedNode = panel.Roots[0];
 
-        await ObservableTasks.RunAsync(panel.CheckoutCommand.Execute(), cancellationToken);
+        _ = await panel.CheckoutCommand.Execute().LastAsync(cancellationToken);
 
         var current = await repository.GitAsync([BranchCommand, "--show-current"], cancellationToken);
         await Assert.That(current[0]).IsEqualTo("develop");
@@ -119,11 +123,11 @@ public class PanelViewModelTests
         using var details = new RepositoryDetails(repository.Path);
         var history = new CommitHistoryViewModel(_output, _dialogs) { Repository = details };
 
-        await Assert.That(() => history.Commits.Count).WaitsFor(static count => count.IsEqualTo(TwoCommits), LoadTimeout, cancellationToken: cancellationToken);
-        await Assert.That(history.Commits[0].MessageShort).IsEqualTo(Second);
+        await Assert.That(() => history.Rows.Count).WaitsFor(static count => count.IsEqualTo(TwoCommits), LoadTimeout, cancellationToken: cancellationToken);
+        await Assert.That(history.Rows[0].Commit.MessageShort).IsEqualTo(Second);
         await Assert.That(history.Branch?.FriendlyName).IsEqualTo("main");
 
-        history.SelectedObject = history.Commits[1];
+        history.SelectedRow = history.Rows[1];
 
         await Assert.That(() => history.SelectedMessage.Contains(First, StringComparison.Ordinal)).WaitsFor(static shown => shown.IsTrue(), LoadTimeout, cancellationToken: cancellationToken);
     }
@@ -156,7 +160,7 @@ public class PanelViewModelTests
         using var details = new RepositoryDetails(repository.Path);
         var panel = new TagsViewModel(_output, _dialogs) { Repository = details, SelectedObject = Target(first) };
 
-        await ObservableTasks.RunAsync(panel.ResetCommand.Execute(ResetMode.Hard), cancellationToken);
+        _ = await panel.ResetCommand.Execute(ResetMode.Hard).LastAsync(cancellationToken);
 
         await Assert.That(await repository.HeadAsync(cancellationToken)).IsEqualTo(second);
     }
@@ -179,16 +183,16 @@ public class PanelViewModelTests
         using var details = new RepositoryDetails(repository.Path);
         var panel = new TagsViewModel(_output, _dialogs) { Repository = details, SelectedObject = Target(first) };
 
-        await ObservableTasks.RunAsync(panel.ResetCommand.Execute(ResetMode.Hard), cancellationToken);
+        _ = await panel.ResetCommand.Execute(ResetMode.Hard).LastAsync(cancellationToken);
 
         await Assert.That(await repository.HeadAsync(cancellationToken)).IsEqualTo(first);
         await Assert.That(question).Contains("hard reset");
     }
 
-    /// <summary>Verifies that the action menu holds the three resets and two checkouts.</summary>
+    /// <summary>Verifies that the tag action menu holds the checkouts, the create commands, the three resets and the tag commands.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Actions_Created_ListsResetsAndCheckouts()
+    public async Task Actions_TagsPanel_ListsEveryActionInOrder()
     {
         var panel = new TagsViewModel(_output, _dialogs);
         var titles = new List<string>();
@@ -198,7 +202,7 @@ public class PanelViewModelTests
         }
 
         var modes = new List<object?>();
-        foreach (var action in panel.Actions[0].Children)
+        foreach (var action in panel.Actions[ResetMenuIndex].Children)
         {
             modes.Add(action.Parameter);
         }

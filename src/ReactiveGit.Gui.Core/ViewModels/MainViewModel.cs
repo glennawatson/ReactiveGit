@@ -27,10 +27,12 @@ public sealed partial class MainViewModel : ReactiveObject, IDisposable
 
         _dialogs = dialogs;
         Output = new();
-        Branches = new(Output);
+        Branches = new(Output, dialogs);
         Tags = new(Output, dialogs);
+        Remotes = new(Output, dialogs);
+        Stashes = new(Output, dialogs);
         RefLog = new(Output, dialogs);
-        Panels = [Branches, Tags, RefLog];
+        Panels = [Branches, Tags, Remotes, Stashes, RefLog];
 
         var hasSelection = this.WhenAnyValue(static x => x.SelectedRepository, static (RepositoryDocumentViewModel? repository) => repository is not null);
         OpenRepositoryCommand = ReactiveCommand.CreateFromTask(OpenRepositoryAsync);
@@ -42,8 +44,8 @@ public sealed partial class MainViewModel : ReactiveObject, IDisposable
             Output.Watch(errors);
         }
 
-        _ = this.WhenAnyValue(static x => x.SelectedRepository).Subscribe(new ActionObserver<RepositoryDocumentViewModel?>(ShowInPanels));
-        _ = Tags.RepositoryChanged.Merge(RefLog.RepositoryChanged).Merge(Branches.CheckoutCommand).InvokeCommand(RefreshAllCommand);
+        // The side panels follow the selected tab. Each panel then reloads itself when its repository changes.
+        _ = this.WhenAnyValue(static x => x.SelectedRepository).Subscribe(ShowInPanels);
     }
 
     /// <summary>Gets the open repositories.</summary>
@@ -61,6 +63,12 @@ public sealed partial class MainViewModel : ReactiveObject, IDisposable
 
     /// <summary>Gets the tags panel.</summary>
     public TagsViewModel Tags { get; }
+
+    /// <summary>Gets the remotes panel.</summary>
+    public RemotesViewModel Remotes { get; }
+
+    /// <summary>Gets the stashes panel.</summary>
+    public StashesViewModel Stashes { get; }
 
     /// <summary>Gets the reflog panel.</summary>
     public RefLogViewModel RefLog { get; }
@@ -107,7 +115,7 @@ public sealed partial class MainViewModel : ReactiveObject, IDisposable
             return false;
         }
 
-        var document = new RepositoryDocumentViewModel(new(fullPath), Output, _dialogs, RefreshAllCommand);
+        var document = new RepositoryDocumentViewModel(new(fullPath), Output, _dialogs);
         Repositories.Add(document);
         SelectedRepository = document;
         return true;
@@ -150,7 +158,7 @@ public sealed partial class MainViewModel : ReactiveObject, IDisposable
         _ = Directory.CreateDirectory(path);
         using (var process = new GitProcessManager(path))
         {
-            await ObservableTasks.RunAsync(new RepositoryCreator(_ => process).CreateRepository(path), cancellationToken).ConfigureAwait(true);
+            _ = await new RepositoryCreator(_ => process).CreateRepository(path).LastAsync(cancellationToken).ConfigureAwait(true);
         }
 
         _ = OpenRepository(path);
@@ -172,7 +180,7 @@ public sealed partial class MainViewModel : ReactiveObject, IDisposable
     {
         if (SelectedRepository is { } document)
         {
-            await document.History.RefreshAsync(cancellationToken).ConfigureAwait(true);
+            await document.RefreshAsync(cancellationToken).ConfigureAwait(true);
         }
 
         foreach (var panel in Panels)
