@@ -7,6 +7,12 @@
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\ReactiveGit.ico</ApplicationIcon>
+    <!--
+      The XML API docs are for developers, not the app. Left in a macOS bundle's Contents/MacOS they count as unsigned
+      code, so verifying the bundle's signature fails.
+    -->
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
 
   <ItemGroup>
