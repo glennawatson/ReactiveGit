@@ -74,7 +74,10 @@ public class RepositoryDocumentViewModelTests
 
         // The command publishes its result to subscribers on the main thread scheduler, after Execute completes.
         await Assert.That(() => document.Inspector?.Path).WaitsFor(static path => path.IsEqualTo("first.txt"), SidePanelTestHelpers.LoadTimeout, cancellationToken: cancellationToken);
-        await Assert.That(document.SelectedTab).IsEqualTo(RepositoryDocumentViewModel.InspectorTab);
+
+        // The inspector is set before the tab switches to it, so the tab can lag the inspector by a moment.
+        await Assert.That(() => document.SelectedTab)
+            .WaitsFor(static tab => tab.IsEqualTo(RepositoryDocumentViewModel.InspectorTab), SidePanelTestHelpers.LoadTimeout, cancellationToken: cancellationToken);
         await Assert.That(() => document.Inspector!.Commits.Count).WaitsFor(static count => count.IsEqualTo(1), SidePanelTestHelpers.LoadTimeout, cancellationToken: cancellationToken);
         await Assert.That(() => document.Inspector!.BlameLines.Count).WaitsFor(static count => count.IsEqualTo(1), SidePanelTestHelpers.LoadTimeout, cancellationToken: cancellationToken);
     }
