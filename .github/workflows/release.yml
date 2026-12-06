@@ -32,14 +32,14 @@ jobs:
         persist-credentials: false
         fetch-depth: 0
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         src-folder: 'src'
         stamp-version: 'false'
         dotnet-versions: 11.0.x
     - name: Compute version and tag
       id: bump
-      uses: glennawatson/actions-common/.github/actions/compute-version-and-tag@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/compute-version-and-tag@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         bump: ${{ inputs.bump }}
         tag-prefix: ''
@@ -63,7 +63,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         src-folder: 'src'
         stamp-version: 'false'
@@ -101,7 +101,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         src-folder: 'src'
         stamp-version: 'false'
@@ -136,7 +136,7 @@ jobs:
     - name: Stage the AppDir metadata
       run: cp packaging/linux/net.glennwatson.ReactiveGit.metainfo.xml artifacts/appdir/usr/share/metainfo/net.glennwatson.ReactiveGit.appdata.xml
     - name: Build the RPM
-      uses: glennawatson/actions-common/.github/actions/rpm-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/rpm-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/stage
         output: artifacts/reactivegit-${{ needs.version.outputs.version }}-1.${{ matrix.rpm-architecture }}.rpm
@@ -161,7 +161,7 @@ jobs:
           /usr/lib/reactivegit
           /usr/share/licenses/reactivegit
     - name: Build the DEB
-      uses: glennawatson/actions-common/.github/actions/deb-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/deb-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/stage
         output: artifacts/reactivegit_${{ needs.version.outputs.version }}_${{ matrix.deb-architecture }}.deb
@@ -183,7 +183,7 @@ jobs:
           libice6
           libsm6
     - name: Build the AppImage
-      uses: glennawatson/actions-common/.github/actions/appimage-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/appimage-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         appdir: artifacts/appdir
         architecture: ${{ matrix.rpm-architecture }}
@@ -218,7 +218,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         src-folder: 'src'
         stamp-version: 'false'
@@ -226,7 +226,7 @@ jobs:
     - name: Publish Native AOT
       run: dotnet run --file src/tools/Publish.cs -- "${{ matrix.rid }}" "-p:Version=${{ needs.version.outputs.version }}" "-p:MinVerVersionOverride=${{ needs.version.outputs.version }}"
     - name: Lay out the app bundle
-      uses: glennawatson/actions-common/.github/actions/macos-app-bundle@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/macos-app-bundle@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/${{ matrix.rid }}
         output: artifacts/macos-${{ matrix.rid }}.noindex/ReactiveGit.app
@@ -241,7 +241,7 @@ jobs:
     - name: Sign the app bundle (ad hoc)
       run: codesign --force --deep --sign - "$APP"
     - name: Build the DMG
-      uses: glennawatson/actions-common/.github/actions/dmg-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/dmg-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/macos-${{ matrix.rid }}.noindex
         volume-name: ReactiveGit
@@ -268,7 +268,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         src-folder: 'src'
         stamp-version: 'false'
@@ -295,7 +295,7 @@ jobs:
         mv artifacts/win-x64/ReactiveGit.exe artifacts/exe/reactivegit-win-x64.exe
         mv artifacts/win-arm64/ReactiveGit.exe artifacts/exe/reactivegit-win-arm64.exe
     - name: Sign the executables and RPMs
-      uses: glennawatson/actions-common/.github/actions/simplysign@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/simplysign@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       env:
         CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
         CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
@@ -322,7 +322,7 @@ jobs:
     - name: Add the ARM64 MSIX logos
       run: cp -R artifacts/msix-win-x64/Assets artifacts/msix-win-arm64/Assets
     - name: Build the x64 MSIX
-      uses: glennawatson/actions-common/.github/actions/msix-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/msix-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/msix-win-x64
         output: release/reactivegit-${{ needs.version.outputs.version }}-win-x64.msix
@@ -340,7 +340,7 @@ jobs:
         store-logo: Assets/StoreLogo.png
         min-version: 10.0.19041.0
     - name: Build the ARM64 MSIX
-      uses: glennawatson/actions-common/.github/actions/msix-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/msix-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/msix-win-arm64
         output: release/reactivegit-${{ needs.version.outputs.version }}-win-arm64.msix
@@ -358,7 +358,7 @@ jobs:
         store-logo: Assets/StoreLogo.png
         min-version: 10.0.19041.0
     - name: Build the x64 MSI
-      uses: glennawatson/actions-common/.github/actions/msi-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/msi-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/win-x64
         output: release/reactivegit-${{ needs.version.outputs.version }}-win-x64.msi
@@ -372,7 +372,7 @@ jobs:
         icon: packaging/windows/ReactiveGit.ico
         homepage: https://github.com/glennawatson/ReactiveGit
     - name: Build the ARM64 MSI
-      uses: glennawatson/actions-common/.github/actions/msi-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/msi-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/win-arm64
         output: release/reactivegit-${{ needs.version.outputs.version }}-win-arm64.msi
@@ -386,12 +386,12 @@ jobs:
         icon: packaging/windows/ReactiveGit.ico
         homepage: https://github.com/glennawatson/ReactiveGit
     - name: Zip the x64 app
-      uses: glennawatson/actions-common/.github/actions/zip-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/zip-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/win-x64
         output: release/reactivegit-${{ needs.version.outputs.version }}-win-x64.zip
     - name: Zip the ARM64 app
-      uses: glennawatson/actions-common/.github/actions/zip-build@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/zip-build@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         source: artifacts/win-arm64
         output: release/reactivegit-${{ needs.version.outputs.version }}-win-arm64.zip
@@ -430,7 +430,7 @@ jobs:
         AUR_OUTPUT: release
       run: dotnet run --file .actions-common/.github/actions/aur-build/aur-build.cs
     - name: Sign the Windows installers
-      uses: glennawatson/actions-common/.github/actions/simplysign@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/simplysign@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       env:
         CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
         CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
@@ -467,7 +467,7 @@ jobs:
         name: release-assets
         path: packages
     - name: Verify the DEB
-      uses: glennawatson/actions-common/.github/actions/deb-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/deb-verify@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         package: packages/reactivegit_${{ needs.version.outputs.version }}_${{ matrix.deb-architecture }}.deb
         name: reactivegit
@@ -477,7 +477,7 @@ jobs:
           /usr/share/applications/net.glennwatson.ReactiveGit.desktop
           /usr/share/metainfo/net.glennwatson.ReactiveGit.metainfo.xml
     - name: Verify the AppImage
-      uses: glennawatson/actions-common/.github/actions/appimage-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/appimage-verify@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         package: packages/ReactiveGit-${{ needs.version.outputs.version }}-${{ matrix.architecture }}.AppImage
   verify-rpm:
@@ -502,7 +502,7 @@ jobs:
         name: release-assets
         path: packages
     - name: Verify the RPM
-      uses: glennawatson/actions-common/.github/actions/rpm-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/rpm-verify@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         package: packages/reactivegit-${{ needs.version.outputs.version }}-1.${{ matrix.architecture }}.rpm
         name: reactivegit
@@ -530,13 +530,13 @@ jobs:
         name: release-assets
         path: packages
     - name: Verify the MSI
-      uses: glennawatson/actions-common/.github/actions/msi-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/msi-verify@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         package: packages\reactivegit-${{ needs.version.outputs.version }}-${{ matrix.rid }}.msi
         expect-files: |
           %ProgramFiles%\Glenn Watson\ReactiveGit\ReactiveGit.exe
     - name: Verify the MSIX
-      uses: glennawatson/actions-common/.github/actions/msix-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/msix-verify@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         package: packages/reactivegit-${{ needs.version.outputs.version }}-${{ matrix.rid }}.msix
         identity-name: net.glennwatson.ReactiveGit
@@ -556,7 +556,7 @@ jobs:
         name: release-assets
         path: packages
     - name: Verify the DMG
-      uses: glennawatson/actions-common/.github/actions/dmg-verify@4163d14e04b89a20a15654f746828779d06cd000 # main
+      uses: glennawatson/actions-common/.github/actions/dmg-verify@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
       with:
         package: packages/reactivegit-${{ needs.version.outputs.version }}-${{ matrix.rid }}.dmg
         app: ReactiveGit.app
@@ -566,7 +566,7 @@ jobs:
     needs: [version, verify-linux, verify-rpm, verify-windows, verify-macos]
     permissions:
       contents: write
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-create-release.yml@4163d14e04b89a20a15654f746828779d06cd000 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-create-release.yml@d792ac1a5d0920dd3c7fd0ae830a644f70eee348 # main
     with:
       version: ${{ needs.version.outputs.version }}
       tag: ${{ needs.version.outputs.tag }}
