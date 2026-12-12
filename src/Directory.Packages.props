@@ -54,7 +54,7 @@
     </When>
     <Otherwise>
       <ItemGroup>
-        <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.404" />
+        <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.405" />
       </ItemGroup>
     </Otherwise>
   </Choose>
