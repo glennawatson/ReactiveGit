@@ -49,7 +49,7 @@
   <Choose>
     <When Condition="'$(TargetFramework)' != '' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
       <ItemGroup>
-        <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
+        <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
       </ItemGroup>
     </When>
     <Otherwise>
