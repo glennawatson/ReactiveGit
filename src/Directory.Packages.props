@@ -24,7 +24,7 @@
       pinned to the 12.2.0 line here, with the Primitives Avalonia package it needs.
     -->
     <PackageVersion Include="ReactiveUI.Binding.Avalonia" Version="12.2.0" />
-    <PackageVersion Include="ReactiveUI.Primitives.Avalonia" Version="10.4.1" />
+    <PackageVersion Include="ReactiveUI.Primitives.Avalonia" Version="11.1.0" />
     <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
