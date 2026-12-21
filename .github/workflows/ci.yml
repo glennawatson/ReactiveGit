@@ -17,7 +17,7 @@ jobs:
       contents: read
       actions: write
       pull-requests: write
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@7ccf8aa015646c267f5b1236a15cbcedd2f27ed5 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@b51ee383e537ca9cde9c636d35e96b5be66e7d9a # main
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -39,7 +39,7 @@ jobs:
     steps:
       - name: Check for changes affecting macOS
         id: changes
-        uses: glennawatson/actions-common/.github/actions/detect-changes@7ccf8aa015646c267f5b1236a15cbcedd2f27ed5 # main
+        uses: glennawatson/actions-common/.github/actions/detect-changes@b51ee383e537ca9cde9c636d35e96b5be66e7d9a # main
         with:
           detect-macos: 'true'
   # The shared build covers x64 Linux, Windows and macOS. These runners cover the other architectures.
@@ -49,7 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04-arm, windows-11-arm]
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@7ccf8aa015646c267f5b1236a15cbcedd2f27ed5 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@b51ee383e537ca9cde9c636d35e96b5be66e7d9a # main
     with:
       runner: ${{ matrix.runner }}
       srcFolder: 'src'
@@ -66,7 +66,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [macos-15-intel]
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@7ccf8aa015646c267f5b1236a15cbcedd2f27ed5 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@b51ee383e537ca9cde9c636d35e96b5be66e7d9a # main
     with:
       runner: ${{ matrix.runner }}
       # If change detection fails, require the full macOS checks.

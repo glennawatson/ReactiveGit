@@ -22,7 +22,7 @@ jobs:
       actions: read
       packages: read
       security-events: write
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-codeql.yml@7ccf8aa015646c267f5b1236a15cbcedd2f27ed5 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-codeql.yml@b51ee383e537ca9cde9c636d35e96b5be66e7d9a # main
     with:
       solutionFile: ReactiveGit.slnx
       csharpRunsOn: ubuntu-latest
