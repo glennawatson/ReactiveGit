@@ -23,7 +23,7 @@
       ReactiveUI.Binding 12.2.0. The two must match or ReactiveUI start-up throws MethodAccessException, so both are
       pinned to the 12.2.0 line here, with the Primitives Avalonia package it needs.
     -->
-    <PackageVersion Include="ReactiveUI.Binding.Avalonia" Version="12.2.0" />
+    <PackageVersion Include="ReactiveUI.Binding.Avalonia" Version="13.0.0" />
     <PackageVersion Include="ReactiveUI.Primitives.Avalonia" Version="11.2.0" />
     <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
