@@ -15,4 +15,4 @@ jobs:
       contents: read
       id-token: write
       security-events: write
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-scorecard.yml@3b982d5c63727f5901ee856402d4c146a7d4b660 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-scorecard.yml@a345de730ba836caab6ee21f70d9257fab5b3e8b # main
