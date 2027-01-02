@@ -17,7 +17,7 @@
     <PackageVersion Include="ReactiveGITLibrary.Core" Version="$(ReactiveGitLibraryVersion)" />
     <PackageVersion Include="ReactiveGITLibrary.GitProcess" Version="$(ReactiveGitLibraryVersion)" />
     <PackageVersion Include="ReactiveUI" Version="29.0.1" />
-    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
+    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.2.0" />
     <!--
       ReactiveUI.Avalonia 12.1.9 asks for ReactiveUI.Binding.Avalonia 12.1.0, but ReactiveUI 28.1.0 brings
       ReactiveUI.Binding 12.2.0. The two must match or ReactiveUI start-up throws MethodAccessException, so both are
