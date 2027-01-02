@@ -6,7 +6,7 @@
 
   <PropertyGroup>
     <RoslynCommonAnalyzersVersion>5.3.1</RoslynCommonAnalyzersVersion>
-    <AvaloniaVersion>12.2.1</AvaloniaVersion>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
     <ReactiveGitLibraryVersion>3.0.0</ReactiveGitLibraryVersion>
     <AvaloniaEditVersion>12.0.0</AvaloniaEditVersion>
     <TextMateSharpVersion>2.0.5</TextMateSharpVersion>
@@ -17,14 +17,7 @@
     <PackageVersion Include="ReactiveGITLibrary.Core" Version="$(ReactiveGitLibraryVersion)" />
     <PackageVersion Include="ReactiveGITLibrary.GitProcess" Version="$(ReactiveGitLibraryVersion)" />
     <PackageVersion Include="ReactiveUI" Version="29.0.1" />
-    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
-    <!--
-      ReactiveUI.Avalonia 12.1.9 asks for ReactiveUI.Binding.Avalonia 12.1.0, but ReactiveUI 28.1.0 brings
-      ReactiveUI.Binding 12.2.0. The two must match or ReactiveUI start-up throws MethodAccessException, so both are
-      pinned to the 12.2.0 line here, with the Primitives Avalonia package it needs.
-    -->
-    <PackageVersion Include="ReactiveUI.Binding.Avalonia" Version="13.0.1" />
-    <PackageVersion Include="ReactiveUI.Primitives.Avalonia" Version="11.2.0" />
+    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.2.0" />
     <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
